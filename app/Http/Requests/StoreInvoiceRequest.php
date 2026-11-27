@@ -49,6 +49,7 @@ class StoreInvoiceRequest extends FormRequest
             'detalles.*.unidad' => 'required|string|max:3',
             'detalles.*.cantidad' => 'required|numeric|min:0.001',
             'detalles.*.mto_valor_unitario' => 'required|numeric|min:0',
+            'detalles.*.precio_con_igv' => 'sometimes|numeric|min:0',
             'detalles.*.porcentaje_igv' => 'nullable|numeric|min:0',
             'detalles.*.porcentaje_ivap' => 'nullable|numeric|min:0|max:100',
             'detalles.*.mto_valor_gratuito' => 'nullable|numeric|min:0',

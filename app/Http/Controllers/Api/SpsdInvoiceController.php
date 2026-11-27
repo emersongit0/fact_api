@@ -19,8 +19,9 @@ class SpsdInvoiceController extends Controller
         abort_unless((int) $invoice['company_id'] === $company, 403);
         $operation = strtolower($request->validate(['operacion_id' => 'required|uuid'])['operacion_id']);
         $context = $request->validate([
-            'finalidad' => 'sometimes|required|in:ANTICIPO,VENTA_FINAL',
+            'finalidad' => 'sometimes|required|in:ANTICIPO,VENTA_FINAL,PAGO',
             'pedido_ref' => 'required_with:finalidad,anticipos_operaciones|uuid',
+            'cobro_ref' => 'required_if:finalidad,PAGO|string|max:100',
             'anticipos_operaciones' => 'sometimes|required|array|min:1',
             'anticipos_operaciones.*' => 'required|uuid|distinct:ignore_case',
         ]);
@@ -28,16 +29,19 @@ class SpsdInvoiceController extends Controller
         $order = isset($context['pedido_ref']) ? strtolower($context['pedido_ref']) : null;
         $references = array_map('strtolower', $context['anticipos_operaciones'] ?? []);
         sort($references);
-        abort_if($purpose === 'ANTICIPO' && ($references !== [] || $invoice['forma_pago_tipo'] !== 'Contado'),
+        abort_if(in_array($purpose, ['ANTICIPO', 'PAGO'], true) && ($references !== [] || $invoice['forma_pago_tipo'] !== 'Contado'),
             422, 'Un anticipo corresponde a un cobro al contado sin anticipos aplicados.');
         $this->validatePayment($invoice);
         // Los pedidos del bloque 3 conservan la huella ya persistida.
         $payload = $context === [] ? $invoice : [$invoice, $purpose, $order, $references];
+        if (isset($context['cobro_ref'])) $payload[] = $context['cobro_ref'];
+        $paymentReference = $context['cobro_ref'] ?? null;
         $fingerprint = hash('sha256', json_encode($this->ordenar($payload), JSON_THROW_ON_ERROR));
 
         // La reserva y el correlativo se confirman juntos. Un segundo proceso espera la misma fila.
+        try {
         return DB::transaction(function () use ($company, $operation, $fingerprint, $invoice, $documents,
-            $purpose, $order, $references) {
+            $purpose, $order, $references, $paymentReference) {
             $reservation = DB::selectOne('CALL spsd_invoice_reserve(?, ?, ?)', [$company, $operation, $fingerprint]);
             abort_unless(hash_equals($reservation->fingerprint, $fingerprint), 409, 'La operación ya tiene otros datos.');
             $created = $reservation->invoice_id === null;
@@ -49,12 +53,15 @@ class SpsdInvoiceController extends Controller
                 $document = $documents->createInvoice($invoice);
                 if ($invoice['forma_pago_tipo'] === 'Credito') {
                     abort_unless(bccomp((string) $document->mto_imp_venta,
-                        (string) array_values($invoice['forma_pago_cuotas'])[0]['monto'], 2) === 0,
+                        array_reduce($invoice['forma_pago_cuotas'], fn($sum, $q) => bcadd($sum, (string)$q['monto'], 2), '0.00'), 2) === 0,
                         422, 'La cuota debe coincidir con el importe total de la factura.');
                 }
                 DB::statement('CALL spsd_invoice_link(?, ?, ?)', [$company, $operation, $document->id]);
-                if ($purpose === 'ANTICIPO') {
+                if (in_array($purpose, ['ANTICIPO', 'PAGO'], true)) {
                     DB::statement('CALL spsd_mark_prepayment(?, ?)', [$document->id, $order]);
+                }
+                if ($order !== null) {
+                    DB::statement('CALL spsd_context_store(?, ?, ?, ?, ?)', [$document->id, $company, $order, $purpose, $paymentReference]);
                 }
                 foreach ($advances as $advance) {
                     $result = DB::selectOne('CALL spsd_apply_prepayment(?, ?)', [$advance['id'], $document->id]);
@@ -64,6 +71,10 @@ class SpsdInvoiceController extends Controller
 
             return $this->response($company, $operation, $created ? 201 : 200);
         });
+        } catch (\Illuminate\Database\QueryException $e) {
+            if (($e->errorInfo[1] ?? null) === 1062) abort(409, 'El cobro o documento ya tiene una referencia registrada.');
+            throw $e;
+        }
     }
 
     private function resolvePrepayments(int $company, ?string $order, array $references, array $invoice): array
@@ -93,14 +104,15 @@ class SpsdInvoiceController extends Controller
             return;
         }
 
-        // Primer caso a crédito: la venta completa sigue pendiente en una cuota.
-        abort_unless(count($installments) === 1, 422, 'La factura a crédito requiere una cuota.');
-        $installment = array_values($installments)[0];
+        // Cada cuota tiene importe y vencimiento; su suma se contrasta con el saldo de la factura.
+        abort_unless(count($installments) >= 1, 422, 'La factura a credito requiere sus cuotas pactadas.');
+        foreach ($installments as $installment) {
         validator(['cuota' => $installment, 'emision' => $invoice['fecha_emision']], [
             'cuota.monto' => 'required|decimal:0,2|gt:0',
             'cuota.moneda' => 'required|in:'.$invoice['moneda'],
             'cuota.fecha_pago' => 'required|date_format:Y-m-d|after:emision',
         ])->validate();
+        }
     }
 
     public function show(Request $request, string $operation): JsonResponse
@@ -236,6 +248,22 @@ class SpsdInvoiceController extends Controller
             'total' => $total, 'documentos' => $result]);
     }
 
+    /** Corrige el importe comercial acumulado del pedido con notas independientes e idempotentes. */
+    public function orderCorrection(Request $request, string $operation, \App\Services\SpsdOrderCorrectionService $corrections): JsonResponse
+    {
+        $company=$this->company($request);
+        abort_unless(in_array('spsd:corregir',$request->user()->currentAccessToken()->abilities,true),403);
+        $data=$request->validate([
+            'correccion_ref'=>'required|uuid','motivo'=>'required|string|min:5|max:250',
+            'modo'=>'required|in:TOTAL,PARCIAL','importe_objetivo'=>'required|decimal:0,2|gt:0',
+            'linea'=>'required_if:modo,PARCIAL|integer|min:1','cantidad'=>'required_if:modo,PARCIAL|integer|min:1',
+        ]);
+        $row=DB::selectOne('CALL spsd_invoice_find(?, ?)',[$company,strtolower($operation)]);
+        abort_if(!$row,404);
+        $notes=$corrections->prepare($company,$row->id,$data);
+        return response()->json($corrections->send($company,$notes,$data));
+    }
+
     private function response(int $company, string $operation, int $status): JsonResponse
     {
         $document = DB::selectOne('CALL spsd_invoice_find(?, ?)', [$company, $operation]);
@@ -275,10 +303,15 @@ class SpsdInvoiceController extends Controller
         $row = collect($rows)->first(fn($row) => $row->tipo === $type && (string) $row->id === $id);
         abort_if($row === null, 404);
         if ($format === 'pdf') {
+            $document = $type === 'factura' ? \App\Models\Invoice::findOrFail($id) : \App\Models\CreditNote::findOrFail($id);
+            $storage = \Illuminate\Support\Facades\Storage::disk('public');
+            if ($document->pdf_path && $storage->exists($document->pdf_path)) {
+                return response($storage->get($document->pdf_path))->header('Content-Type', 'application/pdf');
+            }
             $pdf = app(\App\Services\PdfService::class);
-            $bytes = $type === 'factura'
-                ? $pdf->generateInvoicePdf(\App\Models\Invoice::findOrFail($id))
-                : $pdf->generateCreditNotePdf(\App\Models\CreditNote::findOrFail($id));
+            $bytes = $type === 'factura' ? $pdf->generateInvoicePdf($document) : $pdf->generateCreditNotePdf($document);
+            $document->pdf_path = app(\App\Services\FileService::class)->savePdf($document, $bytes);
+            $document->save();
             return response($bytes)->header('Content-Type', 'application/pdf');
         }
         $path = $format === 'xml' ? $row->xml_path : $row->cdr_path;

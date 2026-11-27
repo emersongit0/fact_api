@@ -1,4 +1,8 @@
--- Estructura actual sin datos privados. Importar en una base vacia.
+-- MySQL dump 10.13  Distrib 9.7.1, for Win64 (x86_64)
+--
+-- Host: 127.0.0.1    Database: fact_api_dev
+-- ------------------------------------------------------
+-- Server version	9.7.1
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
 /*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
@@ -10,6 +14,19 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Current Database: `fact_api_dev`
+--
+
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `fact_api_dev` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
+
+USE `fact_api_dev`;
+
+--
+-- Table structure for table `boletas`
+--
+
 DROP TABLE IF EXISTS `boletas`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -71,6 +88,11 @@ CREATE TABLE `boletas` (
   CONSTRAINT `boletas_company_id_foreign` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `branches`
+--
+
 DROP TABLE IF EXISTS `branches`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -99,6 +121,11 @@ CREATE TABLE `branches` (
   CONSTRAINT `branches_company_id_foreign` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `cache`
+--
+
 DROP TABLE IF EXISTS `cache`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -109,6 +136,11 @@ CREATE TABLE `cache` (
   PRIMARY KEY (`key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `cache_locks`
+--
+
 DROP TABLE IF EXISTS `cache_locks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -119,6 +151,11 @@ CREATE TABLE `cache_locks` (
   PRIMARY KEY (`key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `clients`
+--
+
 DROP TABLE IF EXISTS `clients`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -145,6 +182,11 @@ CREATE TABLE `clients` (
   CONSTRAINT `clients_company_id_foreign` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `companies`
+--
+
 DROP TABLE IF EXISTS `companies`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -180,6 +222,11 @@ CREATE TABLE `companies` (
   UNIQUE KEY `companies_ruc_unique` (`ruc`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `company_configurations`
+--
+
 DROP TABLE IF EXISTS `company_configurations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -204,6 +251,11 @@ CREATE TABLE `company_configurations` (
   CONSTRAINT `company_configurations_company_id_foreign` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `correlatives`
+--
+
 DROP TABLE IF EXISTS `correlatives`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -221,6 +273,11 @@ CREATE TABLE `correlatives` (
   CONSTRAINT `correlatives_branch_id_foreign` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `credit_notes`
+--
+
 DROP TABLE IF EXISTS `credit_notes`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -265,17 +322,24 @@ CREATE TABLE `credit_notes` (
   `usuario_creacion` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `spsd_correction_key` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `credit_notes_company_id_serie_correlativo_unique` (`company_id`,`serie`,`correlativo`),
-  UNIQUE KEY `credit_notes_invoice_id_unique` (`invoice_id`),
+  UNIQUE KEY `spsd_note_request_unique` (`invoice_id`,`spsd_correction_key`),
   KEY `credit_notes_branch_id_foreign` (`branch_id`),
   KEY `credit_notes_client_id_foreign` (`client_id`),
+  KEY `credit_notes_invoice_lookup` (`invoice_id`),
   CONSTRAINT `credit_notes_branch_id_foreign` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`),
   CONSTRAINT `credit_notes_client_id_foreign` FOREIGN KEY (`client_id`) REFERENCES `clients` (`id`),
   CONSTRAINT `credit_notes_company_id_foreign` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
   CONSTRAINT `credit_notes_invoice_id_foreign` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `failed_jobs`
+--
+
 DROP TABLE IF EXISTS `failed_jobs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -291,6 +355,11 @@ CREATE TABLE `failed_jobs` (
   UNIQUE KEY `failed_jobs_uuid_unique` (`uuid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `invoices`
+--
+
 DROP TABLE IF EXISTS `invoices`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -365,6 +434,11 @@ CREATE TABLE `invoices` (
   CONSTRAINT `invoices_company_id_foreign` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `job_batches`
+--
+
 DROP TABLE IF EXISTS `job_batches`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -382,6 +456,11 @@ CREATE TABLE `job_batches` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `jobs`
+--
+
 DROP TABLE IF EXISTS `jobs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -397,6 +476,11 @@ CREATE TABLE `jobs` (
   KEY `jobs_queue_index` (`queue`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `migrations`
+--
+
 DROP TABLE IF EXISTS `migrations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -405,8 +489,13 @@ CREATE TABLE `migrations` (
   `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=38 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `password_reset_tokens`
+--
+
 DROP TABLE IF EXISTS `password_reset_tokens`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -417,6 +506,11 @@ CREATE TABLE `password_reset_tokens` (
   PRIMARY KEY (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `permissions`
+--
+
 DROP TABLE IF EXISTS `permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -436,6 +530,11 @@ CREATE TABLE `permissions` (
   KEY `permissions_name_active_index` (`name`,`active`)
 ) ENGINE=InnoDB AUTO_INCREMENT=62 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `personal_access_tokens`
+--
+
 DROP TABLE IF EXISTS `personal_access_tokens`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -454,8 +553,13 @@ CREATE TABLE `personal_access_tokens` (
   UNIQUE KEY `personal_access_tokens_token_unique` (`token`),
   KEY `personal_access_tokens_tokenable_type_tokenable_id_index` (`tokenable_type`,`tokenable_id`),
   KEY `personal_access_tokens_expires_at_index` (`expires_at`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `role_permission`
+--
+
 DROP TABLE IF EXISTS `role_permission`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -472,6 +576,11 @@ CREATE TABLE `role_permission` (
   CONSTRAINT `role_permission_role_id_foreign` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=122 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `roles`
+--
+
 DROP TABLE IF EXISTS `roles`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -490,6 +599,11 @@ CREATE TABLE `roles` (
   KEY `roles_name_active_index` (`name`,`active`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `sessions`
+--
+
 DROP TABLE IF EXISTS `sessions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -505,6 +619,11 @@ CREATE TABLE `sessions` (
   KEY `sessions_last_activity_index` (`last_activity`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `spsd_beta_prepayment_recoveries`
+--
+
 DROP TABLE IF EXISTS `spsd_beta_prepayment_recoveries`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -516,6 +635,49 @@ CREATE TABLE `spsd_beta_prepayment_recoveries` (
   CONSTRAINT `spsd_beta_prepayment_recoveries_invoice_id_foreign` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `spsd_correction_notes`
+--
+
+DROP TABLE IF EXISTS `spsd_correction_notes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `spsd_correction_notes` (
+  `request_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `note_id` bigint unsigned NOT NULL,
+  PRIMARY KEY (`request_id`,`note_id`),
+  KEY `spsd_correction_notes_note_id_foreign` (`note_id`),
+  CONSTRAINT `spsd_correction_notes_note_id_foreign` FOREIGN KEY (`note_id`) REFERENCES `credit_notes` (`id`),
+  CONSTRAINT `spsd_correction_notes_request_id_foreign` FOREIGN KEY (`request_id`) REFERENCES `spsd_order_corrections` (`request_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `spsd_invoice_contexts`
+--
+
+DROP TABLE IF EXISTS `spsd_invoice_contexts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `spsd_invoice_contexts` (
+  `invoice_id` bigint unsigned NOT NULL,
+  `company_id` bigint unsigned NOT NULL,
+  `order_reference` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `purpose` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `payment_reference` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  PRIMARY KEY (`invoice_id`),
+  UNIQUE KEY `spsd_invoice_contexts_company_id_payment_reference_unique` (`company_id`,`payment_reference`),
+  KEY `spsd_invoice_contexts_company_id_order_reference_index` (`company_id`,`order_reference`),
+  CONSTRAINT `spsd_invoice_contexts_company_id_foreign` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`),
+  CONSTRAINT `spsd_invoice_contexts_invoice_id_foreign` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `spsd_invoice_operations`
+--
+
 DROP TABLE IF EXISTS `spsd_invoice_operations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -529,6 +691,11 @@ CREATE TABLE `spsd_invoice_operations` (
   CONSTRAINT `spsd_invoice_operations_invoice_id_foreign` FOREIGN KEY (`invoice_id`) REFERENCES `invoices` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `spsd_invoice_prepayments`
+--
+
 DROP TABLE IF EXISTS `spsd_invoice_prepayments`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -542,6 +709,33 @@ CREATE TABLE `spsd_invoice_prepayments` (
   CONSTRAINT `spsd_invoice_prepayments_settlement_id_foreign` FOREIGN KEY (`settlement_id`) REFERENCES `invoices` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `spsd_order_corrections`
+--
+
+DROP TABLE IF EXISTS `spsd_order_corrections`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `spsd_order_corrections` (
+  `request_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `company_id` bigint unsigned NOT NULL,
+  `order_reference` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `target_amount` decimal(14,2) NOT NULL,
+  `mode` varchar(12) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reason` varchar(250) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`request_id`),
+  KEY `spsd_order_corrections_company_id_foreign` (`company_id`),
+  CONSTRAINT `spsd_order_corrections_company_id_foreign` FOREIGN KEY (`company_id`) REFERENCES `companies` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ubi_distritos`
+--
+
 DROP TABLE IF EXISTS `ubi_distritos`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -558,6 +752,11 @@ CREATE TABLE `ubi_distritos` (
   CONSTRAINT `ubi_distritos_region_id_foreign` FOREIGN KEY (`region_id`) REFERENCES `ubi_regiones` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ubi_provincias`
+--
+
 DROP TABLE IF EXISTS `ubi_provincias`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -570,6 +769,11 @@ CREATE TABLE `ubi_provincias` (
   CONSTRAINT `ubi_provincias_region_id_foreign` FOREIGN KEY (`region_id`) REFERENCES `ubi_regiones` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ubi_regiones`
+--
+
 DROP TABLE IF EXISTS `ubi_regiones`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -579,6 +783,11 @@ CREATE TABLE `ubi_regiones` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `users`
+--
+
 DROP TABLE IF EXISTS `users`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -615,6 +824,14 @@ CREATE TABLE `users` (
   CONSTRAINT `users_role_id_foreign` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping events for database 'fact_api_dev'
+--
+
+--
+-- Dumping routines for database 'fact_api_dev'
+--
 /*!50003 DROP PROCEDURE IF EXISTS `spsd_apply_prepayment` */;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
@@ -658,6 +875,128 @@ BEGIN
               AND e.modo_produccion=0 AND cn.estado_sunat='PENDIENTE';
             SELECT ROW_COUNT() AS reserved;
           END ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `spsd_context_find` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `spsd_context_find`(IN c BIGINT, IN i BIGINT)
+    READS SQL DATA
+    SQL SECURITY INVOKER
+SELECT * FROM spsd_invoice_contexts WHERE company_id=c AND invoice_id=i ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `spsd_context_store` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `spsd_context_store`(IN i BIGINT, IN c BIGINT,
+          IN o CHAR(36), IN p VARCHAR(20), IN r VARCHAR(100))
+    MODIFIES SQL DATA
+    SQL SECURITY INVOKER
+BEGIN
+            IF NOT EXISTS(SELECT 1 FROM invoices WHERE id=i AND company_id=c) OR p NOT IN ('PAGO','ANTICIPO','VENTA_FINAL')
+              OR (p='PAGO' AND (r IS NULL OR r='')) THEN SIGNAL SQLSTATE '45000' SET MYSQL_ERRNO=58001; END IF;
+            INSERT INTO spsd_invoice_contexts(invoice_id,company_id,order_reference,purpose,payment_reference)
+            VALUES(i,c,o,p,r);
+          END ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `spsd_correction_documents` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `spsd_correction_documents`(IN c BIGINT,IN r CHAR(36))
+    READS SQL DATA
+    SQL SECURITY INVOKER
+SELECT n.* FROM spsd_correction_notes l JOIN credit_notes n ON n.id=l.note_id
+          JOIN spsd_order_corrections b ON b.request_id=l.request_id WHERE b.company_id=c AND l.request_id=r ORDER BY n.id ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `spsd_correction_find` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `spsd_correction_find`(IN c BIGINT,IN r CHAR(36))
+    READS SQL DATA
+    SQL SECURITY INVOKER
+SELECT * FROM spsd_order_corrections WHERE company_id=c AND request_id=r ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `spsd_correction_link` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `spsd_correction_link`(IN r CHAR(36),IN n BIGINT)
+    MODIFIES SQL DATA
+    SQL SECURITY INVOKER
+INSERT INTO spsd_correction_notes(request_id,note_id) VALUES(r,n) ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `spsd_correction_reserve` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `spsd_correction_reserve`(IN c BIGINT,IN r CHAR(36),IN o CHAR(36),IN a DECIMAL(14,2),IN m VARCHAR(12),IN v VARCHAR(250))
+    MODIFIES SQL DATA
+    SQL SECURITY INVOKER
+INSERT INTO spsd_order_corrections(request_id,company_id,order_reference,target_amount,mode,reason,created_at,updated_at)
+          VALUES(r,c,o,a,m,v,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
@@ -833,6 +1172,68 @@ DELIMITER ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
 /*!50003 SET character_set_results = @saved_cs_results */ ;
 /*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `spsd_order_credited` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `spsd_order_credited`(IN c BIGINT,IN o CHAR(36))
+    READS SQL DATA
+    SQL SECURITY INVOKER
+SELECT n.invoice_id,COALESCE(SUM(n.mto_imp_venta),0) AS credited,
+            SUM(IF(n.estado_sunat='ACEPTADO',0,1)) AS unconfirmed
+          FROM credit_notes n JOIN spsd_invoice_contexts x ON x.invoice_id=n.invoice_id
+          WHERE x.company_id=c AND x.order_reference=o GROUP BY n.invoice_id ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `spsd_order_documents` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `spsd_order_documents`(IN c BIGINT, IN o CHAR(36))
+    READS SQL DATA
+    SQL SECURITY INVOKER
+SELECT i.id,i.numero_completo,i.mto_imp_venta,i.mto_anticipos,i.moneda,i.client_id,i.estado_sunat,i.cdr_path
+          FROM invoices i JOIN spsd_invoice_contexts x ON x.invoice_id=i.id
+          WHERE x.company_id=c AND x.order_reference=o ORDER BY i.id ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 DROP PROCEDURE IF EXISTS `spsd_order_lock` */;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = utf8mb4 */ ;
+/*!50003 SET character_set_results = utf8mb4 */ ;
+/*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+CREATE PROCEDURE `spsd_order_lock`(IN c BIGINT,IN o CHAR(36))
+    READS SQL DATA
+    SQL SECURITY INVOKER
+SELECT invoice_id FROM spsd_invoice_contexts WHERE company_id=c AND order_reference=o ORDER BY invoice_id LIMIT 1 FOR UPDATE ;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
 /*!50003 DROP PROCEDURE IF EXISTS `spsd_recover_beta_prepayment_3206` */;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
@@ -934,77 +1335,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
-
-INSERT INTO migrations(id,migration,batch) VALUES (1,'0001_01_01_000000_create_users_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (2,'0001_01_01_000001_create_cache_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (3,'0001_01_01_000002_create_jobs_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (4,'2025_09_01_121617_create_companies_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (5,'2025_09_01_121659_create_branches_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (6,'2025_09_01_121756_create_correlatives_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (7,'2025_09_01_121823_create_clients_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (8,'2025_09_01_122355_create_invoices_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (9,'2025_09_01_122505_create_boletas_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (10,'2025_09_04_155546_create_personal_access_tokens_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (11,'2025_09_04_181325_add_ivap_fields_to_invoices_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (12,'2025_09_04_181406_add_ivap_fields_to_boletas_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (13,'2025_09_06_144953_add_mto_igv_gratuitas_to_boletas_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (14,'2025_09_07_112908_create_roles_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (15,'2025_09_07_113010_create_permissions_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (16,'2025_09_07_113141_create_role_permission_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (17,'2025_09_07_113159_add_security_fields_to_users_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (18,'2025_09_10_114509_create_ubi_regiones_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (19,'2025_09_10_114515_create_ubi_provincias_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (20,'2025_09_10_114526_create_ubi_distritos_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (21,'2025_09_10_120000_create_company_configurations_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (22,'2025_09_10_120001_migrate_company_configurations_data',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (23,'2025_09_10_120002_remove_configurations_column_from_companies',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (24,'2025_09_10_161649_add_company_id_to_clients_table',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (25,'2025_09_12_000000_add_consulta_cpe_fields_to_documents',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (26,'2025_09_13_140000_clean_company_configurations',1);
-
-INSERT INTO migrations(id,migration,batch) VALUES (27,'2025_12_15_104136_add_missing_columns_to_boletas_table',2);
-
-INSERT INTO migrations(id,migration,batch) VALUES (28,'2026_11_20_200000_create_spsd_invoice_operations',3);
-
-INSERT INTO migrations(id,migration,batch) VALUES (29,'2026_11_20_200001_reserve_spsd_beta_submission',3);
-
-INSERT INTO migrations(id,migration,batch) VALUES (30,'2026_11_20_200002_store_invoice_prepayment_references',4);
-
-INSERT INTO migrations(id,migration,batch) VALUES (31,'2026_11_20_200003_link_spsd_prepayments',4);
-
-INSERT INTO migrations(id,migration,batch) VALUES (32,'2026_11_20_200004_recover_beta_prepayment_operation_code',5);
-
-INSERT INTO migrations(id,migration,batch) VALUES (33,'2026_11_20_200005_recover_beta_settlement_3287',6);
-
-INSERT INTO migrations(id,migration,batch) VALUES (34,'2026_11_20_200006_create_credit_notes_table',7);
-
-INSERT INTO migrations(id,migration,batch) VALUES (35,'2026_11_20_200007_claim_credit_note_submission',8);
-
-INSERT INTO migrations(id,migration,batch) VALUES (36,'2026_11_20_200008_settlement_correction_documents',9);
-
-INSERT INTO migrations(id,migration,batch) VALUES (37,'2026_11_20_200009_list_spsd_documents',10);
+-- Dump completed on 2026-11-26 15:25:34

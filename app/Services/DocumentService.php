@@ -369,6 +369,16 @@ class DocumentService
             }
             // Para '20' (exonerado), '30' (inafecto), '40' (exportación): IGV = 0 pero base = valor_venta
 
+            // El contrato SPSD conserva el precio pactado con IGV. La diferencia mantiene los centimos del cobro.
+            if (isset($detalle['precio_con_igv'])) {
+                if ($tipAfeIgv !== '10' || $isc != 0 || $icbper != 0 || !empty($detalle['descuentos'])) {
+                    throw new \InvalidArgumentException('El precio con IGV requiere una linea gravada simple.');
+                }
+                $bruto = round($cantidad * $detalle['precio_con_igv'], 2);
+                $mtoValorVenta = round($bruto / (1 + $porcentajeIgv / 100), 2);
+                $mtoBaseIgv = $mtoValorVenta;
+                $igv = round($bruto - $mtoValorVenta, 2);
+            }
             $totalImpuestos = $igv + $isc + $icbper;
             $mtoPrecioUnitario = $mtoValorUnitario;
             if ($tipAfeIgv === '10' || $tipAfeIgv === '17') { // Incluir IVAP
