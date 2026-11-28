@@ -225,7 +225,7 @@ class PdfService
             'fecha_emision' => $boleta->fecha_emision->format('d/m/Y'),
             'tipo_documento_nombre' => 'BOLETA DE VENTA ELECTRÓNICA',
             'qr_code' => $qrBase64,
-            'hash' => $boleta->hash_cdr ?? $boleta->valor_resumen ?? '',
+            'hash' => $boleta->codigo_hash ?? $boleta->hash_cdr ?? $boleta->valor_resumen ?? '',
             'total_en_letras' => $this->numeroALetras($boleta->mto_imp_venta ?? 0),
         ];
     }

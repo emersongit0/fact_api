@@ -12,10 +12,14 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class SpsdInvoiceController extends Controller
 {
-    public function store(StoreInvoiceRequest $request, DocumentService $documents): JsonResponse
+    public function store(Request $request, DocumentService $documents): JsonResponse
     {
         $company = $this->company($request);
-        $invoice = $request->validated();
+        $request->validate(['tipo_documento'=>'sometimes|required|in:01,03']);
+        if ($request->input('tipo_documento') === '03')
+            return app(\App\Services\SpsdBoletaService::class)->store($request,$company);
+        // Conserva reglas, huella y respuesta del contrato de factura anterior.
+        $invoice = app(StoreInvoiceRequest::class)->validated();
         abort_unless((int) $invoice['company_id'] === $company, 403);
         $operation = strtolower($request->validate(['operacion_id' => 'required|uuid'])['operacion_id']);
         $context = $request->validate([
@@ -42,6 +46,8 @@ class SpsdInvoiceController extends Controller
         try {
         return DB::transaction(function () use ($company, $operation, $fingerprint, $invoice, $documents,
             $purpose, $order, $references, $paymentReference) {
+            $identity=DB::selectOne('CALL spsd_document_identity(?,?,?)',[$company,$operation,'01']);
+            abort_unless($identity->document_type==='01',409,'La operación ya corresponde a otro tipo de comprobante.');
             $reservation = DB::selectOne('CALL spsd_invoice_reserve(?, ?, ?)', [$company, $operation, $fingerprint]);
             abort_unless(hash_equals($reservation->fingerprint, $fingerprint), 409, 'La operación ya tiene otros datos.');
             $created = $reservation->invoice_id === null;
@@ -117,13 +123,18 @@ class SpsdInvoiceController extends Controller
 
     public function show(Request $request, string $operation): JsonResponse
     {
-        return $this->response($this->company($request), strtolower($operation), 200);
+        $company=$this->company($request);$operation=strtolower($operation);
+        $boletas=app(\App\Services\SpsdBoletaService::class);
+        if ($boletas->exists($company,$operation)) return $boletas->show($company,$operation);
+        return $this->response($company,$operation,200);
     }
 
     public function send(Request $request, string $operation, DocumentService $documents): JsonResponse
     {
         $company = $this->company($request);
         $operation = strtolower($operation);
+        $boletas=app(\App\Services\SpsdBoletaService::class);
+        if ($boletas->exists($company,$operation)) return $boletas->send($request,$company,$operation);
         $total = $request->validate(['total' => 'required|decimal:0,2|gt:0'])['total'];
         $row = DB::selectOne('CALL spsd_invoice_find(?, ?)', [$company, $operation]);
         abort_if($row === null, 404);
@@ -284,10 +295,15 @@ class SpsdInvoiceController extends Controller
 
     public function files(Request $request, string $operation): JsonResponse
     {
-        $rows = DB::select('CALL spsd_document_files(?, ?)', [$this->company($request), strtolower($operation)]);
+        $company=$this->company($request);$operation=strtolower($operation);
+        if(app(\App\Services\SpsdBoletaService::class)->exists($company,$operation))
+            app(\App\Services\SpsdBoletaFiles::class)->ensure($company,$operation);
+        $rows = DB::select('CALL spsd_document_files(?, ?)', [$company,$operation]);
         foreach ($rows as $row) {
-            $row->xml = !empty($row->xml_path);
-            $row->cdr = !empty($row->cdr_path);
+            $row->xml = \App\Services\SpsdBoletaFiles::exists($row->xml_path);
+            $row->cdr = \App\Services\SpsdBoletaFiles::exists($row->cdr_path);
+            $row->pdf = $row->tipo !== 'resumen';
+            if($row->tipo === 'resumen') $row->alcance_cdr='RESUMEN';
             $row->anticipos = $row->tipo === 'factura'
                 ? array_column(\App\Models\Invoice::findOrFail($row->id)->anticipos ?? [], 'numero_documento')
                 : [];
@@ -299,7 +315,10 @@ class SpsdInvoiceController extends Controller
     public function download(Request $request, string $operation, string $type, string $id, string $format)
     {
         abort_unless(in_array($format, ['pdf', 'xml', 'cdr'], true), 404);
-        $rows = DB::select('CALL spsd_document_files(?, ?)', [$this->company($request), strtolower($operation)]);
+        $company=$this->company($request);$operation=strtolower($operation);
+        if(app(\App\Services\SpsdBoletaService::class)->exists($company,$operation))
+            return app(\App\Services\SpsdBoletaFiles::class)->download($company,$operation,$type,(int)$id,$format);
+        $rows = DB::select('CALL spsd_document_files(?, ?)', [$company,$operation]);
         $row = collect($rows)->first(fn($row) => $row->tipo === $type && (string) $row->id === $id);
         abort_if($row === null, 404);
         if ($format === 'pdf') {

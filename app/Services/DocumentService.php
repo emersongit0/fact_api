@@ -602,6 +602,15 @@ class DocumentService
         return (new AmountInWords())->convert($numero, $moneda);
     }
 
+    /** Genera el XML firmado de boleta sin enviar nada ni alterar su estado fiscal. */
+    public function generateBoletaXml(\App\Models\Boleta $boleta): string
+    {
+        $greenter=new GreenterService($boleta->company);
+        $xml=$greenter->getXmlSigned($greenter->createBoleta($this->prepareDocumentData($boleta,'boleta')));
+        if (!$xml) throw new \RuntimeException('No se pudo firmar el XML de la boleta.');
+        return $xml;
+    }
+
     protected function prepareDocumentData($document, string $documentType): array
     {
         $data = $document->toArray();

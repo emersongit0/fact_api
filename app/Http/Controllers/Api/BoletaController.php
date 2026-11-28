@@ -95,6 +95,7 @@ class BoletaController extends Controller
      */
     public function sendToSunat(string $id): JsonResponse
     {
+        $this->guardSpsd($id);
         try {
             $boleta = Boleta::with(['company', 'branch', 'client'])->findOrFail($id);
             
@@ -127,6 +128,7 @@ class BoletaController extends Controller
      */
     public function downloadXml(string $id): Response
     {
+        $this->guardSpsd($id);
         try {
             $boleta = Boleta::findOrFail($id);
             
@@ -150,6 +152,7 @@ class BoletaController extends Controller
      */
     public function downloadCdr(string $id): Response
     {
+        $this->guardSpsd($id);
         try {
             $boleta = Boleta::findOrFail($id);
             
@@ -173,6 +176,7 @@ class BoletaController extends Controller
      */
     public function downloadPdf(string $id, Request $request): Response
     {
+        $this->guardSpsd($id);
         try {
             $boleta = Boleta::findOrFail($id);
             return $this->downloadDocumentPdf($boleta, $request);
@@ -186,6 +190,7 @@ class BoletaController extends Controller
      */
     public function generatePdf(string $id, Request $request): Response
     {
+        $this->guardSpsd($id);
         try {
             $boleta = Boleta::with(['company', 'branch', 'client'])->findOrFail($id);
             return $this->generateDocumentPdf($boleta, 'boleta', $request);
@@ -397,5 +402,11 @@ class BoletaController extends Controller
             'success' => false,
             'message' => $message
         ], 404);
+    }
+    /** Las copias del puente son privadas e inmutables; no se regeneran ni reenvían por rutas genéricas. */
+    private function guardSpsd(string $id): void
+    {
+        $row=\Illuminate\Support\Facades\DB::selectOne('CALL spsd_boleta_operation_by_document(?)',[(int)$id]);
+        abort_if($row!==null,409,'Utilice el puente autorizado SPSD para este comprobante.');
     }
 }
