@@ -46,7 +46,8 @@ class SpsdBoletaService {
  public function exists(int $company,string $operation): bool {return $this->row($company,$operation)!==null;}
  public function show(int $company,string $operation): JsonResponse {
   $row=$this->row($company,$operation);abort_if($row===null,404);
-  if ($row->ticket && !in_array($row->resumen_estado,['ACEPTADO','RECHAZADO'],true)) $this->consultar($company,$row);
+  if (($row->metodo_envio ?? 'resumen_diario') === 'resumen_diario'
+   && $row->ticket && !in_array($row->resumen_estado,['ACEPTADO','RECHAZADO'],true)) $this->consultar($company,$row);
   return $this->response($company,$operation);
  }
  public function send(Request $request,int $company,string $operation): JsonResponse {
@@ -54,6 +55,9 @@ class SpsdBoletaService {
   $row=$this->row($company,$operation);abort_if($row===null,404);
   $this->beta(Company::findOrFail($company));
   abort_unless(bccomp((string)$monto,(string)$row->mto_imp_venta,2)===0,409,'El total solicitado no coincide con la boleta.');
+  if (($row->metodo_envio ?? 'resumen_diario') === 'individual') {
+   return $this->sendDirect($company, $operation, $monto, $row);
+  }
   // La reserva se confirma ANTES de HTTP. Una caída sin ticket queda incierta: no emite otro resumen.
   $claim=DB::transaction(fn()=>DB::selectOne('CALL spsd_boleta_summary_claim(?,?,?,?)',[$company,$operation,$monto,now('America/Lima')->toDateString()]),3);
   $row=$this->row($company,$operation);
@@ -71,6 +75,53 @@ class SpsdBoletaService {
     } else $this->result($company,$row,'INCIERTO',null,null,null,$this->errorCode($result['error']??null));
    } catch(\Throwable $e) {$this->result($company,$row,'INCIERTO',null,null,null,'ERROR_TRANSPORTE');}
   } elseif ($row->ticket && !in_array($row->resumen_estado,['ACEPTADO','RECHAZADO'],true)) $this->consultar($company,$row);
+  return $this->response($company,$operation);
+ }
+ private function sendDirect(int $company, string $operation, string $monto, object $row): JsonResponse {
+  $claim=DB::transaction(fn()=>DB::selectOne('CALL spsd_boleta_direct_claim(?,?,?)',[$company,$operation,$monto]),3);
+  if ((int)($claim->reserved ?? 0) === 1) {
+   $boleta=Boleta::with(['company','branch','client'])->findOrFail($row->id);
+   $payload=json_decode((string)$row->payload,true,512,JSON_THROW_ON_ERROR);
+   try {
+    $result=$this->gateway->enviarDirecto($boleta,$payload);
+    $disk=Storage::disk('local');
+    $base='spsd/boletas/'.$company.'/'.$operation.'/'.$boleta->numero_completo;
+    $xmlPath=null;$cdrPath=null;$digest=null;
+    if (!empty($result['xml'])) {
+     $xmlPath=$base.'.xml';
+     $disk->put($xmlPath,$result['xml']);
+     if (preg_match('/<[^:>]*:?DigestValue>([^<]+)</', (string)$result['xml'], $m)) $digest=$m[1];
+    }
+    if (!empty($result['success']) && !empty($result['cdr_response']) && !empty($result['cdr_zip'])) {
+     $cdrPath=$base.'-CDR.zip';
+     if (!$disk->put($cdrPath,$result['cdr_zip'])) throw new \RuntimeException('No se pudo guardar CDR de boleta.');
+     $cdr=$result['cdr_response'];
+     $code=(string)$cdr->getCode();
+     $respJson=json_encode([
+      'id'=>method_exists($cdr,'getId')?$cdr->getId():$boleta->numero_completo,
+      'code'=>$code,
+      'description'=>method_exists($cdr,'getDescription')?$cdr->getDescription():'',
+      'notes'=>method_exists($cdr,'getNotes')?$cdr->getNotes():[],
+     ],JSON_UNESCAPED_UNICODE);
+     DB::statement('CALL spsd_boleta_direct_result(?,?,?,?,?,?,?)',[
+      $company,$operation,$code==='0'?'ACEPTADO':'RECHAZADO',$xmlPath,$cdrPath,$respJson,$digest,
+     ]);
+    } else {
+     $code=$this->errorCode($result['error']??null);
+     $msg=is_object($result['error']??null)&&method_exists($result['error'],'getMessage')?(string)$result['error']->getMessage()
+      :(is_array($result['error']??null)?(string)($result['error']['message']??''):'Error de comunicacion con SUNAT beta.');
+     // Codigos 2000-3999 son rechazo fiscal; errores de red/timeout quedan PENDIENTE para reintentar sin duplicar.
+     $isRejection=ctype_digit($code)&&((int)$code>=2000&&(int)$code<=3999);
+     $respJson=json_encode(['code'=>$code,'message'=>$msg],JSON_UNESCAPED_UNICODE);
+     DB::statement('CALL spsd_boleta_direct_result(?,?,?,?,?,?,?)',[
+      $company,$operation,$isRejection?'RECHAZADO':'PENDIENTE',$xmlPath,null,$respJson,$digest,
+     ]);
+    }
+   } catch(\Throwable $e) {
+    $respJson=json_encode(['code'=>'ERROR_TRANSPORTE','message'=>'No se pudo completar el envio directo a SUNAT beta.'],JSON_UNESCAPED_UNICODE);
+    DB::statement('CALL spsd_boleta_direct_result(?,?,?,?,?,?,?)',[$company,$operation,'PENDIENTE',null,null,$respJson,null]);
+   }
+  }
   return $this->response($company,$operation);
  }
  private function consultar(int $company,object $row): void {
@@ -99,7 +150,9 @@ class SpsdBoletaService {
  private function response(int $company,string $operation,int $http=200): JsonResponse {
   $row=$this->row($company,$operation);abort_if($row===null,404);
   return response()->json(['operacion_id'=>$operation,'documento_id'=>$row->id,'tipo_documento'=>'03',
+   'metodo_envio'=>$row->metodo_envio ?? 'resumen_diario',
    'numero'=>$row->numero_completo,'total'=>$row->mto_imp_venta,'moneda'=>$row->moneda,'estado_remoto'=>$row->estado_sunat,
+   'cdr_disponible'=>!empty($row->boleta_cdr_path),'respuesta_sunat'=>$row->respuesta_sunat ?? null,
    'resumen'=>$row->resumen_id===null?null:['id'=>$row->resumen_id,'estado'=>$row->resumen_estado,'ticket'=>$row->ticket,
     'codigo'=>$row->codigo_respuesta,'cdr_disponible'=>!empty($row->cdr_path),'alcance_cdr'=>'RESUMEN']],$http);
  }

@@ -54,7 +54,7 @@ class PdfService
         return $pdf->output();
     }
 
-    public function generateBoletaPdf($boleta, string $format = 'A4'): string
+    public function generateBoletaPdf($boleta, string $format = '80mm'): string
     {
         $data = $this->prepareBoletaData($boleta);
         $data['format'] = $format;
@@ -62,7 +62,8 @@ class PdfService
         $template = $this->getTemplate('boleta', $format);
         $html = View::make($template, $data)->render();
         
-        $pdf = $this->createPdfInstance($html, $format);
+        $itemCount = is_array($data['detalles'] ?? null) ? count($data['detalles']) : 1;
+        $pdf = $this->createPdfInstance($html, $format, $itemCount);
         
         return $pdf->output();
     }
@@ -442,17 +443,17 @@ class PdfService
     /**
      * Crea una instancia de DomPDF con el HTML y formato especificado
      */
-    protected function createPdfInstance(string $html, string $format): Dompdf
+    protected function createPdfInstance(string $html, string $format, int $itemCount = 1): Dompdf
     {
         $options = new Options();
-        $options->set('defaultFont', 'Arial');
+        $options->set('defaultFont', 'DejaVu Sans');
         $options->set('isRemoteEnabled', true);
         $options->set('isHtml5ParserEnabled', true);
         
         $pdf = new Dompdf($options);
         $pdf->loadHtml($html);
         
-        $this->setPaperFormat($pdf, $format);
+        $this->setPaperFormat($pdf, $format, $itemCount);
         $pdf->render();
         
         return $pdf;
@@ -461,7 +462,7 @@ class PdfService
     /**
      * Configura el formato del papel según el tipo especificado
      */
-    protected function setPaperFormat(Dompdf $pdf, string $format): void
+    protected function setPaperFormat(Dompdf $pdf, string $format, int $itemCount = 1): void
     {
         if (!isset(self::FORMATS[$format])) {
             $format = 'A4'; // Fallback a A4
@@ -472,9 +473,12 @@ class PdfService
         if ($format === 'A4' || $format === 'A5') {
             $pdf->setPaper($format, 'portrait');
         } else {
-            // Para formatos personalizados (80mm, 50mm)
+            // Para formatos de ticket (80mm, 50mm), ajusta la altura dinámicamente según la cantidad de ítems.
             $width = $this->mmToPt($formatConfig['width']);
-            $height = $this->mmToPt($formatConfig['height']);
+            $heightMm = $format === '80mm'
+                ? max(225, 195 + ($itemCount * 15))
+                : max($formatConfig['height'], 140 + ($itemCount * 12));
+            $height = $this->mmToPt($heightMm);
             $pdf->setPaper(array(0, 0, $width, $height), 'portrait');
         }
     }
@@ -588,8 +592,9 @@ class PdfService
         $fechaEmision = $document->fecha_emision ? $document->fecha_emision->format('Y-m-d') : date('Y-m-d');
         $tipoDocCliente = $client['tipo_documento'] ?? '1';
         $numDocCliente = $client['numero_documento'] ?? '';
+        $hashXml = $document->codigo_hash ?? $document->hash_cdr ?? $document->valor_resumen ?? '';
         
-        return "{$ruc}|{$tipoDoc}|{$serie}|{$numero}|{$mtoIgv}|{$mtoTotal}|{$fechaEmision}|{$tipoDocCliente}|{$numDocCliente}|";
+        return "{$ruc}|{$tipoDoc}|{$serie}|{$numero}|{$mtoIgv}|{$mtoTotal}|{$fechaEmision}|{$tipoDocCliente}|{$numDocCliente}|{$hashXml}|";
     }
 
     /**

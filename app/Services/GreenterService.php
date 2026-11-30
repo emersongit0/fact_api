@@ -41,12 +41,27 @@ class GreenterService
     protected $see;
     protected $seeApi;
     protected $company;
+    protected int $soapTimeoutSeconds;
 
     public function __construct(Company $company)
     {
         $this->company = $company;
+        $this->soapTimeoutSeconds = max(5, (int) env('SUNAT_SOAP_TIMEOUT_SECONDS', 15));
         $this->see = $this->initializeSee();
         $this->seeApi = $this->initializeSeeApi();
+    }
+
+    /** Ejecuta una llamada SOAP con tiempo limite acotado para no bloquear el servidor PHP. */
+    protected function withSoapTimeout(callable $callback)
+    {
+        $previous = ini_set('default_socket_timeout', (string) $this->soapTimeoutSeconds);
+        try {
+            return $callback();
+        } finally {
+            if ($previous !== false) {
+                ini_set('default_socket_timeout', (string) $previous);
+            }
+        }
     }
 
     protected function initializeSee(): See
@@ -584,7 +599,7 @@ class GreenterService
     public function sendDocument($document)
     {
         try {
-            $result = $this->see->send($document);
+            $result = $this->withSoapTimeout(fn () => $this->see->send($document));
             
             return [
                 'success' => $result->isSuccess(),
@@ -947,7 +962,7 @@ class GreenterService
     public function sendSummaryDocument($summary)
     {
         try {
-            $result = $this->see->send($summary);
+            $result = $this->withSoapTimeout(fn () => $this->see->send($summary));
             
             return [
                 'success' => $result->isSuccess(),
@@ -971,7 +986,7 @@ class GreenterService
     public function checkSummaryStatus(string $ticket)
     {
         try {
-            $result = $this->see->getStatus($ticket);
+            $result = $this->withSoapTimeout(fn () => $this->see->getStatus($ticket));
             
             return [
                 'success' => $result->isSuccess(),

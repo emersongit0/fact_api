@@ -30,7 +30,7 @@ class SpsdBoletaFiles {
    $xml=$this->original($base.'.xml')??$this->original($boleta->xml_path)??$this->documents->generateBoletaXml($boleta);
    $digest=$this->validateXml($xml,$number);
    $boleta->codigo_hash=$digest;
-   $pdf=$this->original($base.'.pdf')??$this->original($boleta->pdf_path)??$this->pdf->generateBoletaPdf($boleta);
+   $pdf=$this->original($base.'.pdf')??$this->original($boleta->pdf_path)??$this->pdf->generateBoletaPdf($boleta,'80mm');
    abort_unless(str_starts_with($pdf,'%PDF-'),503,'El documento recibido no es PDF.');
    foreach(['xml'=>$xml,'pdf'=>$pdf] as $format=>$bytes) {
     $path=$base.'.'.$format;$disk=Storage::disk('local');
@@ -47,10 +47,12 @@ class SpsdBoletaFiles {
  }
  public function download(int $company,string $operation,string $type,int $id,string $format) {
   abort_unless(in_array($type,['boleta','resumen'],true)&&in_array($format,['pdf','xml','cdr'],true),404);
-  abort_if(($type==='resumen'&&$format==='pdf')||($type==='boleta'&&$format==='cdr'),404);
+  abort_if($type==='resumen'&&$format==='pdf',404);
   $row=collect(DB::select('CALL spsd_document_files(?,?)',[$company,$operation]))->first(fn($r)=>$r->tipo===$type&&(int)$r->id===$id);
   abort_unless($row,404);
-  if($type==='boleta') {
+  if($type==='boleta' && $format==='cdr') {
+   $bytes=$this->original($row->cdr_path);abort_unless($bytes!==null,404);
+  } elseif($type==='boleta') {
    $this->ensure($company,$operation);
    $source=DB::selectOne('CALL spsd_boleta_find(?,?)',[$company,$operation]);
    $payload=json_decode($source->payload,true,512,JSON_THROW_ON_ERROR);
